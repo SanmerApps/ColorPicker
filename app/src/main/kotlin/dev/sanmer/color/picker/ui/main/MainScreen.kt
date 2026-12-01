@@ -7,6 +7,10 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,39 +23,49 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItemColors
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedToggleButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SplitButtonDefaults
+import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.toClipEntry
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import dev.sanmer.color.picker.Const
@@ -65,7 +79,6 @@ import dev.sanmer.color.picker.model.ColorValue
 import dev.sanmer.color.picker.model.json.ColorJson
 import dev.sanmer.color.picker.model.kt.ColorKt
 import dev.sanmer.color.picker.model.ui.ColorCompat
-import dev.sanmer.color.picker.ui.component.Check
 import dev.sanmer.color.picker.ui.ktx.bottom
 import dev.sanmer.color.picker.ui.ktx.surface
 import dev.sanmer.color.picker.ui.main.MainViewModel.BottomSheet
@@ -165,11 +178,11 @@ fun MainScreen(
 
 @Composable
 private fun ButtonsItem(
+    colorValue: ColorValue,
+    setColorValue: (ColorValue) -> Unit,
     importJson: (Context, Uri) -> Unit,
     exportJson: (Context, Uri) -> Unit,
-    exportKotlin: (Context, Uri) -> Unit,
-    colorValue: ColorValue,
-    setColorValue: (ColorValue) -> Unit
+    exportKotlin: (Context, Uri) -> Unit
 ) = FlowRow(
     modifier = Modifier
         .fillMaxWidth()
@@ -180,13 +193,79 @@ private fun ButtonsItem(
         )
         .padding(15.dp),
     horizontalArrangement = Arrangement.spacedBy(15.dp),
-    verticalArrangement = Arrangement.spacedBy(12.dp)
+    verticalArrangement = Arrangement.spacedBy(10.dp)
+) {
+    ColorValueButton(
+        colorValue = colorValue,
+        setColorValue = setColorValue
+    )
+
+    ImportButton(
+        importJson = importJson
+    )
+
+    ExportButtons(
+        exportJson = exportJson,
+        exportKotlin = exportKotlin
+    )
+}
+
+@Composable
+private fun ColorValueButton(
+    colorValue: ColorValue,
+    setColorValue: (ColorValue) -> Unit
+) = FlowRow(
+    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+    verticalArrangement = Arrangement.spacedBy(2.dp)
+) {
+    ColorValue.entries.forEachIndexed { index, value ->
+        OutlinedToggleButton(
+            checked = colorValue == value,
+            onCheckedChange = { setColorValue(value) },
+            shapes = when (index) {
+                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                ColorValue.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+            },
+            modifier = Modifier.semantics { role = Role.RadioButton }
+        ) {
+            Text(text = value.name)
+        }
+    }
+}
+
+@Composable
+private fun ImportButton(
+    importJson: (Context, Uri) -> Unit
 ) {
     val context = LocalContext.current
     val importJsonLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent(),
         onResult = { uri -> if (uri != null) importJson(context, uri) }
     )
+
+    FilledTonalButton(
+        onClick = { importJsonLauncher.launch(ColorJson.MIME_TYPE) },
+        shapes = ButtonDefaults.shapes()
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.download_simple),
+            contentDescription = null,
+            modifier = Modifier.size(SplitButtonDefaults.LeadingIconSize)
+        )
+
+        Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))
+
+        Text(text = stringResource(R.string.home_import))
+    }
+}
+
+@Composable
+private fun ExportButtons(
+    exportJson: (Context, Uri) -> Unit,
+    exportKotlin: (Context, Uri) -> Unit
+) {
+    val context = LocalContext.current
     val exportJsonLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument(ColorJson.MIME_TYPE),
         onResult = { uri -> if (uri != null) exportJson(context, uri) }
@@ -196,54 +275,64 @@ private fun ButtonsItem(
         onResult = { uri -> if (uri != null) exportKotlin(context, uri) }
     )
 
-    ColorValueButton(
-        colorValue = colorValue,
-        setColorValue = setColorValue
+    val (expanded, setExpanded) = remember { mutableStateOf(false) }
+
+    SplitButtonLayout(
+        leadingButton = {
+            SplitButtonDefaults.TonalLeadingButton(
+                onClick = { exportJsonLauncher.launch(ColorJson.FILE_NAME) }
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.upload_simple),
+                    contentDescription = null,
+                    modifier = Modifier.size(SplitButtonDefaults.LeadingIconSize)
+                )
+
+                Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))
+
+                Text(text = stringResource(R.string.home_export))
+            }
+        },
+        trailingButton = {
+            SplitButtonDefaults.TonalTrailingButton(
+                checked = expanded,
+                onCheckedChange = setExpanded
+            ) {
+                val rotation by animateFloatAsState(
+                    targetValue = if (expanded) 180f else 0f
+                )
+
+                Icon(
+                    painter = painterResource(R.drawable.caret_right),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .size(SplitButtonDefaults.TrailingIconSize)
+                        .graphicsLayer {
+                            rotationZ = rotation
+                        }
+                )
+            }
+        }
     )
 
-    OutlinedButton(
-        onClick = { importJsonLauncher.launch(ColorJson.MIME_TYPE) }
+    AnimatedVisibility(
+        visible = expanded,
+        enter = fadeIn(),
+        exit = fadeOut()
     ) {
-        Text(text = stringResource(id = R.string.home_import))
-    }
-
-    FilledTonalButton(
-        onClick = { exportJsonLauncher.launch(ColorJson.FILE_NAME) }
-    ) {
-        Text(text = stringResource(id = R.string.home_export))
-    }
-
-    FilledTonalButton(
-        onClick = { exportKotlinLauncher.launch(ColorKt.FILE_NAME) }
-    ) {
-        Icon(
-            painter = painterResource(id = R.drawable.code),
-            contentDescription = null,
-            modifier = Modifier.size(ButtonDefaults.IconSize)
-        )
-
-        Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-
-        Text(text = "Kotlin")
-    }
-}
-
-@Composable
-private fun ColorValueButton(
-    colorValue: ColorValue,
-    setColorValue: (ColorValue) -> Unit
-) = SingleChoiceSegmentedButtonRow {
-    ColorValue.entries.forEachIndexed { index, value ->
-        SegmentedButton(
-            selected = colorValue == value,
-            onClick = { setColorValue(value) },
-            shape = SegmentedButtonDefaults.itemShape(
-                index = index,
-                count = ColorValue.entries.size
-            ),
-            icon = { SegmentedButtonDefaults.Check(colorValue == value) }
+        FilledTonalButton(
+            onClick = { exportKotlinLauncher.launch(ColorKt.FILE_NAME) },
+            shapes = ButtonDefaults.shapes()
         ) {
-            Text(text = value.name)
+            Icon(
+                painter = painterResource(R.drawable.code),
+                contentDescription = null,
+                modifier = Modifier.size(SplitButtonDefaults.LeadingIconSize)
+            )
+
+            Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))
+
+            Text(text = "Kotlin")
         }
     }
 }
@@ -318,26 +407,41 @@ private fun ColorBottomSheet(
         style = MaterialTheme.typography.headlineSmall,
         modifier = Modifier
             .align(Alignment.CenterHorizontally)
-            .padding(top = 30.dp, bottom = 25.dp)
+            .padding(vertical = 30.dp)
+    )
+
+    val colors = ListItemDefaults.colors(
+        containerColor = color.containerColor,
+        contentColor = color.contentColor
     )
 
     ValueItem(
+        shapes = ListItemDefaults.segmentedShapes(0, 2),
+        colors = colors,
         icon = R.drawable.palette,
         value = with(color.containerColor) {
             "(${redValue}, ${greenValue}, ${blueValue}, ${alphaValue})"
         },
-        modifier = Modifier.padding(horizontal = 15.dp)
+        modifier = Modifier.padding(
+            start = 15.dp,
+            end = 15.dp,
+            bottom = ListItemDefaults.SegmentedGap
+        )
     )
 
     ValueItem(
+        shapes = ListItemDefaults.segmentedShapes(1, 2),
+        colors = colors,
         icon = R.drawable.hash,
         value = color.containerColor.hexValue,
-        modifier = Modifier.padding(15.dp)
+        modifier = Modifier.padding(start = 15.dp, end = 15.dp, bottom = 15.dp)
     )
 }
 
 @Composable
 private fun ValueItem(
+    shapes: ListItemShapes,
+    colors: ListItemColors,
     @DrawableRes icon: Int,
     value: String,
     modifier: Modifier = Modifier
@@ -345,45 +449,38 @@ private fun ValueItem(
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
 
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .surface(
-                shape = MaterialTheme.shapes.medium,
-                backgroundColor = MaterialTheme.colorScheme.surface,
-                border = CardDefaults.outlinedCardBorder(false)
+    SegmentedListItem(
+        onClick = {
+            scope.launch {
+                clipboard.setClipEntry(
+                    ClipData.newPlainText("", value).toClipEntry()
+                )
+            }
+        },
+        shapes = shapes,
+        modifier = modifier,
+        colors = colors,
+        leadingContent = {
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = null,
+                tint = colors.contentColor
             )
-            .clickable(
-                onClick = {
-                    scope.launch {
-                        clipboard.setClipEntry(
-                            ClipData.newPlainText("", value).toClipEntry()
-                        )
-                    }
-                }
+        },
+        content = {
+            Text(
+                text = value,
+                fontFamily = FontFamily.Monospace
             )
-            .padding(20.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(15.dp)
-    ) {
-        Icon(
-            painter = painterResource(icon),
-            contentDescription = null
-        )
-
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyLarge,
-            fontFamily = FontFamily.Monospace
-        )
-    }
+        }
+    )
 }
 
 @Composable
 private fun TopBar(
     scrollBehavior: TopAppBarScrollBehavior
 ) = TopAppBar(
-    title = { Text(text = stringResource(id = R.string.app_name)) },
+    title = { Text(text = stringResource(R.string.app_name)) },
     actions = {
         val context = LocalContext.current
         IconButton(
@@ -394,7 +491,7 @@ private fun TopBar(
             }
         ) {
             Icon(
-                painter = painterResource(id = R.drawable.brand_github),
+                painter = painterResource(R.drawable.brand_github),
                 contentDescription = null
             )
         }
