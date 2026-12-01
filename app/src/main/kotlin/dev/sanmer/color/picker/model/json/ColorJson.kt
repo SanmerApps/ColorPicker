@@ -13,6 +13,7 @@ import kotlinx.serialization.modules.serializersModuleOf
 import java.io.InputStream
 import java.io.OutputStream
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 class ColorJson(
     @Contextual
@@ -20,8 +21,7 @@ class ColorJson(
     @Contextual
     val dark: ColorScheme
 ) {
-    @OptIn(ExperimentalSerializationApi::class)
-    fun encodeTo(value: ColorValue, output: OutputStream) {
+    fun encodeTo(output: OutputStream, value: ColorValue) {
         when (value) {
             ColorValue.RGB -> rgbJson
             ColorValue.HEX -> hexJson
@@ -45,8 +45,7 @@ class ColorJson(
         const val MIME_TYPE = "application/json"
         const val FILE_NAME = "color.json"
 
-        @OptIn(ExperimentalSerializationApi::class)
-        fun decodeFrom(value: ColorValue, input: InputStream): ColorJson =
+        fun decodeFrom(input: InputStream, value: ColorValue): ColorJson =
             when (value) {
                 ColorValue.RGB -> rgbJson
                 ColorValue.HEX -> hexJson

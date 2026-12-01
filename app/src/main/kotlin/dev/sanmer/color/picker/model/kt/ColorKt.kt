@@ -9,26 +9,26 @@ data class ColorKt(
     val light: ColorScheme,
     val dark: ColorScheme
 ) {
-    fun encodeTo(value: ColorValue, output: OutputStream) = output.bufferedWriter().use { writer ->
-        val lightColorScheme by ColorSchemeProperty(
-            name = "LightColorScheme",
-            colorScheme = light,
-            colorValue = value
-        )
-
-        val darkColorScheme by ColorSchemeProperty(
-            name = "DarkColorScheme",
-            colorScheme = dark,
-            colorValue = value
-        )
-
-        val content = FileSpec.builder("", "")
-            .addProperty(lightColorScheme)
-            .addProperty(darkColorScheme)
+    fun encodeTo(output: OutputStream, value: ColorValue) {
+        val writer = output.bufferedWriter(Charsets.UTF_8)
+        FileSpec.builder("", "")
+            .addProperty(
+                ColorSchemeProperty(
+                    name = "LightColorScheme",
+                    colorScheme = light,
+                    colorValue = value
+                ).propertySpec
+            )
+            .addProperty(
+                ColorSchemeProperty(
+                    name = "DarkColorScheme",
+                    colorScheme = dark,
+                    colorValue = value
+                ).propertySpec
+            )
             .build()
-            .toString()
-
-        writer.write(content)
+            .writeTo(writer)
+        writer.flush()
     }
 
     companion object Default {

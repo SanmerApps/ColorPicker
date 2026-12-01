@@ -45,7 +45,7 @@ class MainViewModel : ViewModel() {
         viewModelScope.launch(Dispatchers.IO) {
             runCatching {
                 val stream = context.contentResolver.openInputStream(uri) ?: return@launch
-                val colorJson = stream.use { input -> ColorJson.decodeFrom(colorValue, input) }
+                val colorJson = stream.use { input -> ColorJson.decodeFrom(input, colorValue) }
                 lightColors = ColorSchemeCompat(colorJson.light)
                 darkColors = ColorSchemeCompat(colorJson.dark)
             }.onFailure {
@@ -62,7 +62,7 @@ class MainViewModel : ViewModel() {
                     light = lightColors.colorScheme,
                     dark = darkColors.colorScheme
                 )
-                stream.use { output -> colorJson.encodeTo(colorValue, output) }
+                stream.use { output -> colorJson.encodeTo(output, colorValue) }
             }.onFailure {
                 Log.e(TAG, "exportToJson", it)
             }
@@ -77,7 +77,7 @@ class MainViewModel : ViewModel() {
                     light = lightColors.colorScheme,
                     dark = darkColors.colorScheme
                 )
-                stream.use { output -> colorKt.encodeTo(colorValue, output) }
+                stream.use { output -> colorKt.encodeTo(output, colorValue) }
             }.onFailure {
                 Log.e(TAG, "exportToKotlin", it)
             }
@@ -86,7 +86,9 @@ class MainViewModel : ViewModel() {
 
     sealed interface BottomSheet {
         data object None : BottomSheet
-        data class Color(val color: ColorCompat) : BottomSheet
+
+        @JvmInline
+        value class Color(val color: ColorCompat) : BottomSheet
     }
 
     private companion object Default {

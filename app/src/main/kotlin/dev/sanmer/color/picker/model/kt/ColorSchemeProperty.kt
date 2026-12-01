@@ -14,7 +14,6 @@ import dev.sanmer.color.picker.ktx.greenValue
 import dev.sanmer.color.picker.ktx.hexValue
 import dev.sanmer.color.picker.ktx.redValue
 import dev.sanmer.color.picker.model.ColorValue
-import kotlin.reflect.KProperty
 
 class ColorSchemeProperty(
     private val name: String,
@@ -105,19 +104,14 @@ class ColorSchemeProperty(
             add("\n)")
         }
 
-    operator fun getValue(thisObj: Any?, property: KProperty<*>) =
-        PropertySpec.builder(name, ColorSchemeClass)
+    val propertySpec
+        get() = PropertySpec.builder(name, ColorSchemeClass)
             .addModifiers(KModifier.PUBLIC)
             .initializer(initializer)
             .build()
 
     private companion object Default {
-        val ColorSchemeClass by lazy(LazyThreadSafetyMode.NONE) {
-            ClassName("androidx.compose.material3", "ColorScheme")
-        }
-
-        val ColorClass by lazy(LazyThreadSafetyMode.NONE) {
-            ClassName("androidx.compose.ui.graphics", "Color")
-        }
+        val ColorSchemeClass = ClassName("androidx.compose.material3", "ColorScheme")
+        val ColorClass = ClassName("androidx.compose.ui.graphics", "Color")
     }
 }
