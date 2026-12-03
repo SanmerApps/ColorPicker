@@ -44,6 +44,7 @@ class ColorSchemeProperty(
         add(end)
     }
 
+    @IgnorableReturnValue
     private inline fun CodeBlock.Builder.withIndent(builderAction: CodeBlock.Builder.() -> Unit): CodeBlock.Builder {
         return indent().indent().also(builderAction).unindent().unindent()
     }

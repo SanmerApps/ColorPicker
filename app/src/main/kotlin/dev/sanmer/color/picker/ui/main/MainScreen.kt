@@ -275,7 +275,7 @@ private fun ExportButtons(
         onResult = { uri -> if (uri != null) exportKotlin(context, uri) }
     )
 
-    val (expanded, setExpanded) = remember { mutableStateOf(false) }
+    val [expanded, setExpanded] = remember { mutableStateOf(false) }
 
     SplitButtonLayout(
         leadingButton = {
