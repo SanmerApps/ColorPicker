@@ -13,7 +13,7 @@ androidxCore = "1.20.0"
 androidxCoreSplashscreen = "1.2.0"
 androidxLifecycle = "2.11.1"
 kotlin = "2.5.0"
-kotlinPoet = "2.4.0"
+kotlinPoet = "2.5.0"
 kotlinxCoroutines = "1.11.0"
 kotlinxSerialization = "1.13.0"
 
